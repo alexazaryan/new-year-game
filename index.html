@@ -2106,6 +2106,24 @@ function build(menuId,beforeId){
  addEventListener('resize',close);
  flyouts.push(fly);
 }
+/* Максимальная экономия: если на поле ничего не меняется, кадр не перерисовываем
+   (раз в секунду всё же перерисовываем для подстраховки). */
+{const draw=frame;let key='',last=-Infinity,wasMoving=true;
+ frame=function(t){
+  let moving=true,now='';
+  const max=KEYS.every(k=>L[k])&&started&&!document.hidden&&document.getElementById('intro-overlay').hidden&&document.getElementById('finale-overlay').hidden;
+  if(max){
+   moving=!!hop||particles.length>0||santaFlight!==null||wildActor!==null||chaseStart!==null||villageTrainStart!==null
+    ||t>=nextSantaFlight||t>=nextWildlife||t>=nextChase||t>=nextVillageTrain
+    ||reactions.size>0||!!(questionPortrait&&reactionAt(questionPortrait.action,t))||!document.getElementById('preview-overlay').hidden;
+   const r=canvas.getBoundingClientRect();
+   now=JSON.stringify([players.map(p=>[p.pos,p.name,p.character,p.color]),current,phase,zoom,panX,panY,theme,treeOn,gameLang,r.width,r.height,devicePixelRatio,document.getElementById('question-overlay').hidden]);
+   if(!moving&&!wasMoving&&!staticDirty&&now===key&&t-last<1000){requestAnimationFrame(frame);return}
+  }
+  draw(t);
+  if(lastSceneFrame===t){key=now;last=t;wasMoving=moving}
+ };
+}
 build('game-menu','rules');
 build('intro-menu','intro-finale');
 apply();
