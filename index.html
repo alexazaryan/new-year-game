@@ -750,6 +750,10 @@ html,body{height:100%;width:100%;overflow:hidden}body{min-height:0}
   <div id="postcard-toast" hidden><span aria-hidden="true">🥂</span><p id="postcard-toast-text"></p><button class="primary" id="postcard-toast-done" type="button">Продолжить →</button></div>
  </section>
 </div><div class="toast" id="toast" hidden></div>
+<script>
+/* Лёгкий режим: состояние тумблеров (true = эффект отключён). */
+window.LITE={};try{Object.assign(window.LITE,JSON.parse(localStorage.getItem('ny-lite-v1')||'{}'))}catch(e){}
+</script>
 <script id="game-script">
 /* Игровые данные, вопросы и состояние. */
 'use strict';
@@ -898,12 +902,12 @@ function drawIntroTown(c,t,w,h){
  const scale=Math.max(w/1280,h/720),ox=(w-1280*scale)/2,oy=(h-720*scale)/2;
  c.save();c.translate(ox,oy);c.scale(scale,scale);
  // Warm breathing halos are painted only around shops, windows and lamps; the central tree is untouched.
- introLamps.forEach(([x,y,r],i)=>{const p=.18+.30*(.5+.5*Math.sin(t*.0013+i*1.8));c.globalAlpha=p;ellipse(c,x,y,r,r,rad(c,x,y,r,[[0,'#ffe4a6a0'],[.28,'#ffd18c70'],[1,'#ffd18c00']]))});
- introShopWindows.forEach(([x,y,r],i)=>{const p=.13+.34*(.5+.5*Math.sin(t*.00085+i*1.9));c.globalAlpha=p;ellipse(c,x,y,r*1.5,r*1.3,rad(c,x,y,r*1.5,[[0,'#ffe1a2a8'],[1,'#ffd28a00']]))});
- introGarland.forEach(([x,y],i)=>{const p=Math.pow(.5+.5*Math.sin(t*.0023+i*1.65),2);c.globalAlpha=.15+.55*p;ellipse(c,x,y,3,3,rad(c,x,y,3,[[0,'#fff0bc'],[1,'#ffd58e00']]))});
- c.globalAlpha=1;chimneySmoke(c,t,294,153,.42,.37);chimneySmoke(c,t,1033,151,.30,.81);
+ introLamps.forEach(([x,y,r],i)=>{const p=.18+.30*(.5+.5*Math.sin((LITE.lights?0:t)*.0013+i*1.8));c.globalAlpha=p;ellipse(c,x,y,r,r,rad(c,x,y,r,[[0,'#ffe4a6a0'],[.28,'#ffd18c70'],[1,'#ffd18c00']]))});
+ introShopWindows.forEach(([x,y,r],i)=>{const p=.13+.34*(.5+.5*Math.sin((LITE.lights?0:t)*.00085+i*1.9));c.globalAlpha=p;ellipse(c,x,y,r*1.5,r*1.3,rad(c,x,y,r*1.5,[[0,'#ffe1a2a8'],[1,'#ffd28a00']]))});
+ introGarland.forEach(([x,y],i)=>{const p=Math.pow(.5+.5*Math.sin((LITE.lights?0:t)*.0023+i*1.65),2);c.globalAlpha=.15+.55*p;ellipse(c,x,y,3,3,rad(c,x,y,3,[[0,'#fff0bc'],[1,'#ffd58e00']]))});
+ c.globalAlpha=1;if(!LITE.smoke){chimneySmoke(c,t,294,153,.42,.37);chimneySmoke(c,t,1033,151,.30,.81)}
  // Northern lights remain very subtle and outside the tree's silhouette.
- c.globalAlpha=.11;c.fillStyle=rad(c,930+Math.sin(t*.0002)*30,40,175,[[0,'#5ef6c850'],[1,'#37b5dd00']]);c.fillRect(762,0,420,102);
+ c.globalAlpha=LITE.aurora?0:.11;c.fillStyle=rad(c,930+Math.sin(t*.0002)*30,40,175,[[0,'#5ef6c850'],[1,'#37b5dd00']]);c.fillRect(762,0,420,102);
  c.restore();c.globalAlpha=1;
 }
 
@@ -919,10 +923,10 @@ function drawIntro(t){
   const c=item.cv.getContext('2d'),r=reactionAt(item.action,t);
   if(r||!item.drawn||item.wasActive){c.clearRect(0,0,340,440);pawn(c,170,407,item.p.color,item.index,false,t,5.65,item.p.character,r,false);item.drawn=Boolean(teamPortraitImages[item.p.character]?.complete&&teamPortraitImages[item.p.character]?.naturalWidth)}item.wasActive=Boolean(r)
  }
- const cv=$('intro-snow'),dpr=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;
+ const cv=$('intro-snow'),dpr=Math.min(devicePixelRatio||1,2)*(LITE.res?.75:1),w=innerWidth,h=innerHeight;
  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);if(reduced)return;
- drawIntroTown(c,t,w,h);c.fillStyle='#fff';for(let i=0;i<105;i++){const x=(i*97.53+t*.001*(5+i%4))%w,y=(i*71.31+t*.001*(10+i%8))%h;c.globalAlpha=.18+(i%4)*.11;c.beginPath();c.arc(x,y,1+(i%3)*.4,0,Math.PI*2);c.fill()}c.globalAlpha=1
+ drawIntroTown(c,t,w,h);c.fillStyle='#fff';for(let i=0;i<(LITE.snow?0:105);i++){const x=(i*97.53+t*.001*(5+i%4))%w,y=(i*71.31+t*.001*(10+i%8))%h;c.globalAlpha=.18+(i%4)*.11;c.beginPath();c.arc(x,y,1+(i%3)*.4,0,Math.PI*2);c.fill()}c.globalAlpha=1
 }
 
 // Menu and tree light controls.
@@ -1318,7 +1322,7 @@ function drawFinaleTreeLights(c,width,height,t){
 // Independent fireworks and confetti layers; two canvases leave the portraits unobstructed.
 function drawFinale(t){
  if($('finale-overlay').hidden)return;
- const width=innerWidth,height=innerHeight,dpr=Math.min(devicePixelRatio||1,1.35),elapsed=(t-finaleStart)/1000,dt=Math.min(.045,Math.max(0,(t-finaleLastFrame)/1000));finaleLastFrame=t;
+ const width=innerWidth,height=innerHeight,dpr=Math.min(devicePixelRatio||1,1.35)*(LITE.res?.75:1),elapsed=(t-finaleStart)/1000,dt=Math.min(.045,Math.max(0,(t-finaleLastFrame)/1000));finaleLastFrame=t;
  const getCanvas=id=>{const cv=$(id),w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,width,height);return c};
  const back=getCanvas('finale-effects'),front=getCanvas('finale-confetti'),palette=['#ffe29d','#ffcf62','#ffa5aa','#7ef5e1','#a8d7ff','#efb6ff'];
  drawFinaleTreeLights(back,width,height,t);
@@ -1720,20 +1724,20 @@ function drawDistantTrain(c,t){
 let lastTime=performance.now(),lastSceneFrame=-Infinity,lastBoardFrame=-Infinity,frozenBoard=false;
 function frame(t){
  requestAnimationFrame(frame);
- if(document.hidden||t-lastSceneFrame<29)return;
+ if(document.hidden||t-lastSceneFrame<(LITE.fps?62:29))return;
  lastSceneFrame=t;const dt=Math.min(.05,(t-lastTime)/1000);lastTime=t;
  if(!$('finale-overlay').hidden){drawFinale(t);frozenBoard=false;return}
  if(!$('intro-overlay').hidden){drawIntro(t);drawPreviewReaction(t);frozenBoard=false;return}
  const questionOpen=!$('question-overlay').hidden;
  if(questionOpen&&t-lastBoardFrame<48&&!staticDirty){drawQuestionPortrait(t);drawPreviewReaction(t);return}
- lastBoardFrame=t;frozenBoard=questionOpen;if(staticDirty)renderStatic();const rect=canvas.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);const cw=Math.max(1,Math.round(rect.width*dpr)),ch=Math.max(1,Math.round(rect.height*dpr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+ lastBoardFrame=t;frozenBoard=questionOpen;if(staticDirty)renderStatic();const rect=canvas.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2)*(LITE.res?.75:1);const cw=Math.max(1,Math.round(rect.width*dpr)),ch=Math.max(1,Math.round(rect.height*dpr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
  ctx.setTransform(cw/W,0,0,ch/H,0,0);ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2+panX,H/2+panY);ctx.scale(zoom,zoom);ctx.translate(-W/2,-H/2);ctx.drawImage(art,0,0);drawAurora(ctx,started?t:0);if(started){drawSantaFlyby(ctx,t);drawWind(ctx,t);if(artReady&&!reduced){drawVillageSmoke(ctx,t);drawDistantTrain(ctx,t)}}
  drawRoute(ctx,started?t:0);for(let i=0;i<points.length;i++)drawTile(ctx,i,started?t:0);if(started){drawWildlife(ctx,t);drawChase(ctx,t)}drawSnowmen(ctx,started?t:0);renderPawns(ctx,started&&$('question-overlay').hidden?t:0,t);
- if(started&&artReady&&!reduced){drawTreeLights(ctx,t);const lights=[[1046,119],[1002,106],[951,117],[1251,138],[85,224],[115,233],[126,462],[120,498]];lights.forEach((p,i)=>{const power=.17+.69*(.5+.5*Math.sin(t*.002+i*1.1));ctx.save();ctx.globalAlpha=power;ellipse(ctx,p[0],p[1],12,12,rad(ctx,p[0],p[1],12,[[0,'#fff0ad'],[.3,'#ffc86c85'],[1,'#ffc86c00']]));ctx.restore()})}
+ if(started&&artReady&&!reduced){drawTreeLights(ctx,t);const lights=[[1046,119],[1002,106],[951,117],[1251,138],[85,224],[115,233],[126,462],[120,498]];lights.forEach((p,i)=>{const power=.17+.69*(.5+.5*Math.sin((LITE.lights?0:t)*.002+i*1.1));ctx.save();ctx.globalAlpha=power;ellipse(ctx,p[0],p[1],12,12,rad(ctx,p[0],p[1],12,[[0,'#fff0ad'],[.3,'#ffc86c85'],[1,'#ffc86c00']]));ctx.restore()})}
 
  particles=particles.filter(p=>p.age<p.life);for(const p of particles){p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=80*dt;ctx.save();ctx.globalAlpha=Math.max(0,1-p.age/p.life);ctx.shadowColor=p.color;ctx.shadowBlur=8;star(ctx,p.x,p.y,p.size,p.size*.45,p.color);ctx.restore()}
  ctx.restore();
- if(!reduced){const snowTime=started?t:0;for(const f of snow){const x=(f.x+snowTime*.0025*(1+f.r)+Math.sin(snowTime*.0006+f.p)*22+W)%W,y=(f.y+snowTime*.001*f.s)%H;ctx.globalAlpha=f.alpha;ellipse(ctx,x,y,f.r,f.r,'#fff')}ctx.globalAlpha=1}
+ if(!reduced&&!LITE.snow){const snowTime=started?t:0;for(const f of snow){const x=(f.x+snowTime*.0025*(1+f.r)+Math.sin(snowTime*.0006+f.p)*22+W)%W,y=(f.y+snowTime*.001*f.s)%H;ctx.globalAlpha=f.alpha;ellipse(ctx,x,y,f.r,f.r,'#fff')}ctx.globalAlpha=1}
  // Прожектор и светящиеся звёзды по углам, не перекрывающие карту.
  const g=rad(ctx,640,420,760,[[0,'#0b182300'],[.7,'#0b182300'],[1,theme==='dark'?'#05142155':'#173e4720']]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);drawPreviewReaction(t);drawQuestionPortrait(t)
 }
@@ -2035,6 +2039,77 @@ $('postcard-toast-done').onclick=()=>{$('postcard-overlay').hidden=true;postcard
 $('postcard-download').onclick=()=>{if(!postcardPlayer||$('postcard-download').disabled)return;const a=document.createElement('a');a.download='New_Year_'+postcardPlayer.name.replace(/[^\p{L}\p{N}._-]+/gu,'_')+'.png';a.href=$('postcard-canvas').toDataURL('image/png');a.click()};
 
 restoreGameState();
+</script>
+<style>
+html.lite-blur *,html.lite-blur *::before,html.lite-blur *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lite-qsnow .q-card-snow{display:none!important}
+.lite-open{justify-content:flex-start;background:linear-gradient(120deg,#ffdf9b,#f1b259)!important;color:#38220b!important;font-weight:850!important;border-radius:10px!important}
+.lite-open span{flex:1;text-align:center}
+.game-menu.lite-flyout{position:fixed;right:auto;width:300px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;z-index:30;color:#f4f9ff}
+.lite-flyout .menu-action{justify-content:space-between;text-align:left;gap:10px}
+.lite-flyout .lite-text{flex:1;text-align:left}
+.lite-flyout small{display:block;font-weight:500;opacity:.7}
+.lite-flyout .lite-line{height:2px;background:#ffdc95aa;margin:8px 0}
+</style>
+<script>
+/* Лёгкий режим: меню с тумблерами. */
+(()=>{
+const L=window.LITE;
+const KEYS=['blur','aurora','snow','lights','smoke','dash','bob','qsnow','fps','res'];
+const TXT={
+ru:['Лёгкий режим','Максимальная экономия','Без размытия панелей','Без северного сияния','Без снега и ветра','Без мигающих огней','Без дыма из труб','Без пунктира и пульсации','Без покачивания фигурок','Без снежинок в вопросе','Реже обновлять картинку','Пониженное разрешение','15 кадров в секунду вместо 30','75% от обычного вместо 100%'],
+uk:['Легкий режим','Максимальна економія','Без розмиття панелей','Без північного сяйва','Без снігу та вітру','Без мерехтливих вогнів','Без диму з труб','Без пунктиру та пульсації','Без погойдування фігурок','Без сніжинок у питанні','Рідше оновлювати картинку','Знижена роздільність','15 кадрів на секунду замість 30','75% від звичайного замість 100%'],
+en:['Light mode','Maximum saving','No panel blur','No northern lights','No snow or wind','No blinking lights','No chimney smoke','No dashes or pulsing','No figure swaying','No snowflakes on cards','Update less often','Lower resolution','15 frames per second instead of 30','75% of normal instead of 100%']};
+const tx=()=>TXT[typeof gameLang==='string'&&TXT[gameLang]?gameLang:'ru'];
+const flyouts=[];
+function apply(){
+ document.documentElement.classList.toggle('lite-blur',!!L.blur);
+ document.documentElement.classList.toggle('lite-qsnow',!!L.qsnow);
+ try{localStorage.setItem('ny-lite-v1',JSON.stringify(L))}catch(e){}
+ staticDirty=true;
+ flyouts.forEach(f=>f.sync());
+}
+/* Обёртки над функциями отрисовки. */
+const wrap=(fn,key,off)=>function(...a){if(L[key]){if(off)off(a);else return}return fn.apply(this,a)};
+drawAurora=wrap(drawAurora,'aurora');
+drawWind=wrap(drawWind,'snow');
+drawVillageSmoke=wrap(drawVillageSmoke,'smoke');
+drawRoute=wrap(drawRoute,'dash',a=>a[1]=0);
+drawTile=wrap(drawTile,'dash',a=>a[2]=0);
+drawTreeLights=wrap(drawTreeLights,'lights',a=>a[1]=0);
+drawSnowmen=wrap(drawSnowmen,'bob',a=>a[1]=0);
+pawn=wrap(pawn,'bob',a=>a[6]=0);
+drawIntro=wrap(drawIntro,'bob',a=>introNextAuto=a[0]+3000);
+drawQuestionPortrait=wrap(drawQuestionPortrait,'bob',a=>{if(questionPortrait)questionPortrait.nextAuto=a[0]+10000});
+
+function build(menuId,beforeId){
+ const menu=document.getElementById(menuId),before=document.getElementById(beforeId);
+ const btn=document.createElement('button');btn.type='button';btn.className='menu-action lite-open';btn.id=menuId+'-lite';
+ btn.setAttribute('aria-expanded','false');btn.innerHTML='‹ <span></span>';menu.insertBefore(btn,before);
+ const fly=document.createElement('div');fly.className='game-menu lite-flyout';fly.id=menuId+'-flyout';fly.hidden=true;menu.parentElement.appendChild(fly);
+ const row=(key,i,sub)=>{const b=document.createElement('button');b.type='button';b.className='menu-action tree-switch';b.dataset.key=key;b.dataset.i=i;if(sub!==undefined)b.dataset.sub=sub;b.setAttribute('role','switch');b.innerHTML='<span class="lite-text"></span><span class="switch-track"><i></i></span>';b.onclick=()=>{if(key==='all'){const on=!KEYS.every(k=>L[k]);KEYS.forEach(k=>L[k]=on)}else L[key]=!L[key];apply()};fly.appendChild(b)};
+ const line=c=>{const d=document.createElement('div');d.className=c;fly.appendChild(d)};
+ row('all',1);line('menu-divider');KEYS.slice(0,8).forEach((k,i)=>row(k,i+2));line('lite-line');row('fps',10,12);row('res',11,13);
+ fly.sync=()=>{const t=tx();btn.querySelector('span').textContent=t[0];fly.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key,s=b.querySelector('.lite-text');s.textContent=t[b.dataset.i];if(b.dataset.sub){const m=document.createElement('small');m.textContent=t[b.dataset.sub];s.appendChild(m)}else if(k==='all')s.style.fontWeight='900';b.setAttribute('aria-checked',String(k==='all'?KEYS.every(x=>L[x]):!!L[k]))})};
+ let timer=null;
+ const place=()=>{const m=menu.getBoundingClientRect(),b=btn.getBoundingClientRect();fly.style.left=Math.max(8,m.left-308)+'px';fly.style.top=Math.max(8,Math.min(b.top-290,innerHeight-fly.offsetHeight-8))+'px'};
+ const open=()=>{clearTimeout(timer);fly.sync();fly.hidden=false;btn.setAttribute('aria-expanded','true');place()};
+ const close=()=>{clearTimeout(timer);fly.hidden=true;btn.setAttribute('aria-expanded','false')};
+ const later=e=>{if(e.pointerType==='mouse')timer=setTimeout(close,350)};
+ btn.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')open()});
+ btn.addEventListener('pointerleave',later);
+ fly.addEventListener('pointerenter',()=>clearTimeout(timer));
+ fly.addEventListener('pointerleave',later);
+ btn.addEventListener('click',e=>{if(e.pointerType!=='mouse'&&!fly.hidden)close();else open()});
+ document.addEventListener('pointerdown',e=>{if(!fly.contains(e.target)&&!btn.contains(e.target))close()});
+ new MutationObserver(()=>{if(menu.hidden)close();else fly.sync()}).observe(menu,{attributes:true,attributeFilter:['hidden']});
+ addEventListener('resize',close);
+ flyouts.push(fly);
+}
+build('game-menu','rules');
+build('intro-menu','intro-finale');
+apply();
+})();
 </script>
 </body>
 </html>
